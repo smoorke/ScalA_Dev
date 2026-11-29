@@ -1116,186 +1116,182 @@ Partial Public NotInheritable Class FrmMain
 
         End Try
         Try
-            Parallel.ForEach(EnumerateData(pth, True, cantok).AsThrottled(usableCores), opts,
-                             Sub(data As WIN32_FIND_DATAW)
+            For Each data As WIN32_FIND_DATAW In EnumerateData(pth, True, cantok)
+                Dim fulldirs As String = IO.Path.Combine(pth, data.cFileName)
 
-                                 Dim fulldirs As String = IO.Path.Combine(pth, data.cFileName)
+                Dim attr As System.IO.FileAttributes = data.dwFileAttributes
+                Dim hidden As Boolean = False
+                If attr.HasFlag(System.IO.FileAttributes.Hidden) OrElse attr.HasFlag(System.IO.FileAttributes.System) Then
+                    Threading.Interlocked.Increment(hiddencount)
+                    hidden = True
+                End If
 
-                                 Dim attr As System.IO.FileAttributes = data.dwFileAttributes
-                                 Dim hidden As Boolean = False
-                                 If attr.HasFlag(System.IO.FileAttributes.Hidden) OrElse attr.HasFlag(System.IO.FileAttributes.System) Then
-                                     Threading.Interlocked.Increment(hiddencount)
-                                     hidden = True
-                                 End If
+                Dim vis As Boolean = Not hidden OrElse ctrlshift_pressed OrElse My.Settings.QLShowHidden
+                Dim dispname As String = System.IO.Path.GetFileName(fulldirs)
 
-                                 Dim vis As Boolean = Not hidden OrElse ctrlshift_pressed OrElse My.Settings.QLShowHidden
-                                 Dim dispname As String = System.IO.Path.GetFileName(fulldirs)
+                Dim qli As New QLInfo With {.path = fulldirs & "\", .hidden = hidden, .name = dispname}
 
-                                 Dim qli As New QLInfo With {.path = fulldirs & "\", .hidden = hidden, .name = dispname}
+                Dim ico As Bitmap = Nothing
+                Dim needsLoad As Boolean = False
+                If Not TryGetIconFromCache(qli, ico) Then
+                    needsLoad = IO.File.Exists(qli.path & "Desktop.ini")
+                    ico = If(ScaledScrollable.Scaling < 1.25!, folderIcon, bigfoldericon)
+                End If
 
-                                 Dim ico As Bitmap = Nothing
-                                 Dim needsLoad As Boolean = False
-                                 If Not TryGetIconFromCache(qli, ico) Then
-                                     needsLoad = IO.File.Exists(qli.path & "Desktop.ini")
-                                     ico = If(ScaledScrollable.Scaling < 1.25!, folderIcon, bigfoldericon)
-                                 End If
+                Dim smenu As New ScaledScrollable.ToolStripMenuItem(If(vis, dispname.Replace("&", "&&"), "*Hidden*"), ico) With {.Tag = qli, .Visible = vis, .DoubleClickEnabled = True, .Checked = clipBoardInfo.Files?.Contains(fulldirs)}
 
-                                 Dim smenu As New ScaledScrollable.ToolStripMenuItem(If(vis, dispname.Replace("&", "&&"), "*Hidden*"), ico) With {.Tag = qli, .Visible = vis, .DoubleClickEnabled = True, .Checked = clipBoardInfo.Files?.Contains(fulldirs)}
-
-                                 If needsLoad Then
-                                     ilDirs.Add(smenu)
-                                 End If
+                If needsLoad Then
+                    ilDirs.Add(smenu)
+                End If
 
 
-                                 Me.BeginInvoke(Sub()
-                                                    smenu.DropDownItems.Add("(Dummy)").Enabled = False
+                'Me.BeginInvoke(Sub()
+                smenu.DropDownItems.Add("(Dummy)").Enabled = False
 
-                                                    AddHandler smenu.MouseDown, AddressOf QL_MouseDown
-                                                    AddHandler smenu.DoubleClick, AddressOf DblClickDir
-                                                    AddHandler smenu.DropDownOpening, AddressOf ParseSubDir
-                                                    AddHandler smenu.DropDownOpened, AddressOf QL_DropDownOpened
-                                                    'AddHandler smenu.DropDownOpened, AddressOf DeferredIconLoading
-                                                    AddHandler smenu.DropDown.Closing, AddressOf CmsQuickLaunch_Closing
-                                                    'AddHandler smenu.DropDown.Closed, AddressOf QL_DropDownClosed
+                AddHandler smenu.MouseDown, AddressOf QL_MouseDown
+                AddHandler smenu.DoubleClick, AddressOf DblClickDir
+                AddHandler smenu.DropDownOpening, AddressOf ParseSubDir
+                AddHandler smenu.DropDownOpened, AddressOf QL_DropDownOpened
+                'AddHandler smenu.DropDownOpened, AddressOf DeferredIconLoading
+                AddHandler smenu.DropDown.Closing, AddressOf CmsQuickLaunch_Closing
+                'AddHandler smenu.DropDown.Closed, AddressOf QL_DropDownClosed
 
-                                                    AddHandler smenu.Paint, AddressOf QLMenuItem_Paint
-                                                End Sub)
+                AddHandler smenu.Paint, AddressOf QLMenuItem_Paint
+                '              End Sub)
 
-                                 Dirs.Add(smenu)
-                                 If vis Then
-                                     isEmpty = False
-                                 End If
-                                 If watch.ElapsedMilliseconds > TOTALTIMEOUT Then
-                                     timedout = True
-                                 End If
-                             End Sub)
+                Dirs.Add(smenu)
+                If vis Then
+                    isEmpty = False
+                End If
+                If watch.ElapsedMilliseconds > TOTALTIMEOUT Then
+                    timedout = True
+                End If
+            Next
 
-            'Parallel.ForEach(IO.Directory.EnumerateFiles(pth).AsThrottled(usableCores).Where(Function(p) QLFilter.Contains(System.IO.Path.GetExtension(p).ToLower)), opts,
-            'Sub(fullLink As String)
-            Parallel.ForEach(EnumerateData(pth, False, cantok).AsThrottled(usableCores).Where(Function(p) QLFilter.Contains(System.IO.Path.GetExtension(p.cFileName).ToLower)), opts,
-                             Sub(data As WIN32_FIND_DATAW)
-                                 Dim fullLink As String = IO.Path.Combine(pth, data.cFileName)
+            For Each data As WIN32_FIND_DATAW In EnumerateData(pth, False, cantok).Where(Function(p) QLFilter.Contains(System.IO.Path.GetExtension(p.cFileName).ToLower))
+                Dim fullLink As String = IO.Path.Combine(pth, data.cFileName)
 
-                                 Dim attr As System.IO.FileAttributes = data.dwFileAttributes 'New System.IO.FileInfo(fullLink).Attributes
-                                 Dim hidden As Boolean = False
-                                 If attr.HasFlag(System.IO.FileAttributes.Hidden) OrElse attr.HasFlag(System.IO.FileAttributes.System) Then
-                                     Threading.Interlocked.Increment(hiddencount)
-                                     hidden = True
-                                 End If
+                Dim attr As System.IO.FileAttributes = data.dwFileAttributes 'New System.IO.FileInfo(fullLink).Attributes
+                Dim hidden As Boolean = False
+                If attr.HasFlag(System.IO.FileAttributes.Hidden) OrElse attr.HasFlag(System.IO.FileAttributes.System) Then
+                    Threading.Interlocked.Increment(hiddencount)
+                    hidden = True
+                End If
 
 
-                                 'don't add self to list
-                                 If System.IO.Path.GetFileName(fullLink) = System.IO.Path.GetFileName(Environment.GetCommandLineArgs(0)) Then Exit Sub 'Continue For
-                                 If fullLink = Environment.GetCommandLineArgs(0) Then Exit Sub 'Continue For
-                                 Dim target As String = String.Empty
+                'don't add self to list
+                If System.IO.Path.GetFileName(fullLink) = System.IO.Path.GetFileName(Environment.GetCommandLineArgs(0)) Then Continue For
+                If fullLink = Environment.GetCommandLineArgs(0) Then Continue For
+                Dim target As String = String.Empty
 
-                                 Dim vis As Boolean = Not hidden OrElse ctrlshift_pressed OrElse My.Settings.QLShowHidden
+                Dim vis As Boolean = Not hidden OrElse ctrlshift_pressed OrElse My.Settings.QLShowHidden
 
-                                 Dim qli As New QLInfo With {.path = fullLink, .hidden = hidden}
+                Dim qli As New QLInfo With {.path = fullLink, .hidden = hidden}
 
-                                 If fullLink.ToLower.EndsWith(".lnk") Then
+                If fullLink.ToLower.EndsWith(".lnk") Then
 
-                                     Dim lin As New ShellLinkInfo(fullLink)
+                    Dim lin As New ShellLinkInfo(fullLink)
 
-                                     target = lin.TargetPath
+                    target = lin.TargetPath
 
-                                     qli.target = target
+                    qli.target = target
 
-                                     If My.Settings.QLResolveLnk Then
+                    If My.Settings.QLResolveLnk Then
 
-                                         qli.pointsToDir = lin.PointsToDir 'pointstodir can be false negative when access is denied
+                        qli.pointsToDir = lin.PointsToDir 'pointstodir can be false negative when access is denied
 
-                                         If lin.PointsToDir OrElse (Not String.IsNullOrEmpty(target) AndAlso CallAsTaskWithTimeout(AddressOf IO.Directory.Exists, target, 200)) Then
+                        If lin.PointsToDir OrElse (Not String.IsNullOrEmpty(target) AndAlso CallAsTaskWithTimeout(AddressOf IO.Directory.Exists, target, 200)) Then
 
-                                             If Not qli.target.EndsWith("\"c) Then qli.target &= "\"
+                            If Not qli.target.EndsWith("\"c) Then qli.target &= "\"
 
-                                             'Dim hid As Boolean = Not hidden OrElse ctrlshift_pressed OrElse My.Settings.QLShowHidden
-                                             Dim dispname As String = System.IO.Path.GetFileNameWithoutExtension(fullLink)
-                                             qli.name = dispname
+                            'Dim hid As Boolean = Not hidden OrElse ctrlshift_pressed OrElse My.Settings.QLShowHidden
+                            Dim dispname As String = System.IO.Path.GetFileNameWithoutExtension(fullLink)
+                            qli.name = dispname
 
-                                             Dim ico As Bitmap = Nothing
-                                             Dim needsLoad As Boolean = False
+                            Dim ico As Bitmap = Nothing
+                            Dim needsLoad As Boolean = False
 
-                                             If Not TryGetIconFromCache(qli, ico) Then
-                                                 needsLoad = True
-                                                 ico = If(ScaledScrollable.Scaling < 1.25!, folderIconWithOverlay, bigFolderIconWithOverlay)
-                                             Else
-                                                 If Not String.IsNullOrEmpty(qli.target) AndAlso
-                                                    Not CallAsTaskWithTimeout(AddressOf IO.Directory.Exists, qli.target, 100) Then
-                                                     ico = ico.addOverlay(My.Resources.WarningOverlay, True) '.addOverlay(My.Resources.shortcutOverlay, True)
-                                                 End If
-                                             End If
+                            If Not TryGetIconFromCache(qli, ico) Then
+                                needsLoad = True
+                                ico = If(ScaledScrollable.Scaling < 1.25!, folderIconWithOverlay, bigFolderIconWithOverlay)
+                            Else
+                                If Not String.IsNullOrEmpty(qli.target) AndAlso
+                                       Not CallAsTaskWithTimeout(AddressOf IO.Directory.Exists, qli.target, 100) Then
+                                    ico = ico.addOverlay(My.Resources.WarningOverlay, True) '.addOverlay(My.Resources.shortcutOverlay, True)
+                                End If
+                            End If
 
-                                             Dim smenu As New ScaledScrollable.ToolStripMenuItem(If(vis, dispname.Replace("&", "&&"), "*Hidden*"), ico) With {.Tag = qli, .Visible = vis, .DoubleClickEnabled = True, .Checked = clipBoardInfo.Files?.Contains(fullLink)}
+                            Dim smenu As New ScaledScrollable.ToolStripMenuItem(If(vis, dispname.Replace("&", "&&"), "*Hidden*"), ico) With {.Tag = qli, .Visible = vis, .DoubleClickEnabled = True, .Checked = clipBoardInfo.Files?.Contains(fullLink)}
 
-                                             If needsLoad Then
-                                                 ilDirs.Add(smenu)
-                                             End If
+                            If needsLoad Then
+                                ilDirs.Add(smenu)
+                            End If
 
-                                             Me.BeginInvoke(Sub()
+                            'Me.BeginInvoke(Sub()
 
-                                                                smenu.DropDownItems.Add("(Dummy)").Enabled = False
+                            smenu.DropDownItems.Add("(Dummy)").Enabled = False
 
-                                                                AddHandler smenu.MouseDown, AddressOf QL_MouseDown
-                                                                AddHandler smenu.DoubleClick, AddressOf DblClickDir
-                                                                AddHandler smenu.DropDownOpening, AddressOf ParseSubDir
-                                                                AddHandler smenu.DropDownOpened, AddressOf QL_DropDownOpened
-                                                                AddHandler smenu.DropDown.Closing, AddressOf CmsQuickLaunch_Closing
-                                                                'AddHandler smenu.DropDown.Closed, AddressOf QL_DropDownClosed
+                            AddHandler smenu.MouseDown, AddressOf QL_MouseDown
+                            AddHandler smenu.DoubleClick, AddressOf DblClickDir
+                            AddHandler smenu.DropDownOpening, AddressOf ParseSubDir
+                            AddHandler smenu.DropDownOpened, AddressOf QL_DropDownOpened
+                            AddHandler smenu.DropDown.Closing, AddressOf CmsQuickLaunch_Closing
+                            'AddHandler smenu.DropDown.Closed, AddressOf QL_DropDownClosed
 
-                                                                AddHandler smenu.Paint, AddressOf QLMenuItem_Paint
-                                                            End Sub)
+                            AddHandler smenu.Paint, AddressOf QLMenuItem_Paint
+                            '               End Sub)
 
-                                             addLinkWatcher(target, fullLink)
+                            addLinkWatcher(target, fullLink)
 
-                                             Dirs.Add(smenu)
-                                             If vis Then isEmpty = False
+                            Dirs.Add(smenu)
+                            If vis Then isEmpty = False
 
-                                             Exit Sub 'Continue For
-                                         End If
-                                     End If
-                                 End If
-                                 Dim linkName As String
-                                 If hideExt.Contains(System.IO.Path.GetExtension(fullLink).ToLower) Then
-                                     linkName = System.IO.Path.GetFileNameWithoutExtension(fullLink)
-                                 Else
-                                     linkName = System.IO.Path.GetFileName(fullLink)
-                                 End If
+                            Continue For
+                        End If
+                    End If
+                End If
+                Dim linkName As String
+                If hideExt.Contains(System.IO.Path.GetExtension(fullLink).ToLower) Then
+                    linkName = System.IO.Path.GetFileNameWithoutExtension(fullLink)
+                Else
+                    linkName = System.IO.Path.GetFileName(fullLink)
+                End If
 
-                                 qli.name = linkName
+                qli.name = linkName
 
-                                 Dim icn As Bitmap = Nothing
-                                 Dim needLoad As Boolean = False
-                                 If Not TryGetIconFromCache(qli, icn) Then
-                                     needLoad = True
-                                     icn = EmptyIcon
-                                 Else
-                                     If Not String.IsNullOrEmpty(qli.target) AndAlso
-                                        Not CallAsTaskWithTimeout(Function(p) (IO.File.Exists(p) OrElse IO.Directory.Exists(p)), qli.target, 100) Then
-                                         icn = icn.addOverlay(My.Resources.WarningOverlay, True)
-                                     End If
-                                 End If
-                                 Dim item As New ScaledScrollable.ToolStripMenuItem(If(vis, linkName.Replace("&", "&&"), "*Hidden*"), icn) With {.Tag = qli, .Visible = vis, .Checked = clipBoardInfo.Files?.Contains(fullLink)}
+                Dim icn As Bitmap = Nothing
+                Dim needLoad As Boolean = False
+                If Not TryGetIconFromCache(qli, icn) Then
+                    needLoad = True
+                    icn = EmptyIcon
+                Else
+                    If Not String.IsNullOrEmpty(qli.target) AndAlso
+                           Not CallAsTaskWithTimeout(Function(p) (IO.File.Exists(p) OrElse IO.Directory.Exists(p)), qli.target, 100) Then
+                        icn = icn.addOverlay(My.Resources.WarningOverlay, True)
+                    End If
+                End If
+                Dim item As New ScaledScrollable.ToolStripMenuItem(If(vis, linkName.Replace("&", "&&"), "*Hidden*"), icn) With {.Tag = qli, .Visible = vis, .Checked = clipBoardInfo.Files?.Contains(fullLink)}
 
-                                 If needLoad Then
-                                     ilFiles.Add(item)
-                                 End If
+                If needLoad Then
+                    ilFiles.Add(item)
+                End If
 
-                                 Me.BeginInvoke(Sub()
-                                                    AddHandler item.MouseDown, AddressOf QL_MouseDown
-                                                    'AddHandler item.MouseEnter, AddressOf QL_MouseEnter
-                                                    'AddHandler item.MouseLeave, AddressOf QL_MouseLeave
-                                                    AddHandler item.Paint, AddressOf QLMenuItem_Paint
-                                                End Sub)
+                'Me.BeginInvoke(Sub()
+                AddHandler item.MouseDown, AddressOf QL_MouseDown
+                'AddHandler item.MouseEnter, AddressOf QL_MouseEnter
+                'AddHandler item.MouseLeave, AddressOf QL_MouseLeave
+                AddHandler item.Paint, AddressOf QLMenuItem_Paint
+                '              End Sub)
 
-                                 Files.Add(item)
-                                 If vis Then
-                                     isEmpty = False
-                                 End If
-                                 If watch.ElapsedMilliseconds > TOTALTIMEOUT Then
-                                     timedout = True
-                                 End If
-                             End Sub)
+                Files.Add(item)
+                If vis Then
+                    isEmpty = False
+                End If
+                If watch.ElapsedMilliseconds > TOTALTIMEOUT Then
+                    timedout = True
+                End If
+            Next
+
         Catch ex As System.OperationCanceledException
             menuItems.Add(New ToolStripMenuItem("<Operation Canceled>", My.Resources.denied) With {.Enabled = False})
         End Try

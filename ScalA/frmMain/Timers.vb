@@ -339,123 +339,125 @@ Partial NotInheritable Class FrmMain
         'Dim butCounter = 0
         Dim eqLockShown = True
 
-        Parallel.ForEach(visibleButtons, New ParallelOptions With {.MaxDegreeOfParallelism = Math.Max(1, usableCores \ 2)},
-            Sub(but As AButton, ls As ParallelLoopState, butCounter As Integer)
-                Try
-                    Dim apCounter = butCounter
-                    If apCounter >= topCount Then apCounter = butCounter - skipCount + topCount
-                    'dBug.print($"pfe tick{TickCounter} but{butCounter} ap{apCounter} bot{botCount} top{topCount} skip{skipCount}")
-                    If apCounter < alts.Count AndAlso
-                      (butCounter < topCount OrElse butCounter >= skipCount) AndAlso
+        Dim butcounter = 0
+        For Each but As AButton In visibleButtons
+            Try
+                Dim apCounter = butcounter
+                If apCounter >= topCount Then apCounter = butcounter - skipCount + topCount
+                'dBug.print($"pfe tick{TickCounter} but{butCounter} ap{apCounter} bot{botCount} top{topCount} skip{skipCount}")
+                If apCounter < alts.Count AndAlso
+                      (butcounter < topCount OrElse butcounter >= skipCount) AndAlso
                       Not alts(apCounter).HasExited Then
-                        'buttons with alts
+                    'buttons with alts
 
-                        Dim ap As AstoniaProcess = alts(apCounter)
-                        Dim apID = ap.Id
-                        but.AP = ap
-                        but.BeginInvoke(Sub() but.Text = ap.DisplayName)
+                    Dim ap As AstoniaProcess = alts(apCounter)
+                    Dim apID = ap.Id
+                    but.AP = ap
+                    but.BeginInvoke(Sub() but.Text = ap.DisplayName)
 
-                        If ap.IsActive() Then
-                            but.Font = AButton.BoldFont
-                            but.BeginInvoke(Sub() but.Select())
-                        Else
-                            but.Font = AButton.NormalFont
+                    If ap.IsActive() Then
+                        but.Font = AButton.BoldFont
+                        'but.BeginInvoke(Sub() but.Select())
+                        but.Select()
+                    Else
+                        but.Font = AButton.NormalFont
+                    End If
+
+                    If Not ap.isSDL Then
+                        Dim exStyle As UInteger = GetWindowLong(ap.MainWindowHandle, GWL_EXSTYLE)
+                        If (exStyle And WindowStylesEx.WS_EX_COMPOSITED) <> WindowStylesEx.WS_EX_COMPOSITED Then
+                            SetWindowLong(ap.MainWindowHandle, GWL_EXSTYLE, exStyle Or WindowStylesEx.WS_EX_COMPOSITED)
+                            Debug.Print($"set {ap.Name} as composited")
                         End If
+                    ElseIf My.Settings.gameOnOverview AndAlso ap.IsActive Then ' andalso ap.isdl
 
-                        If Not ap.isSDL Then
-                            Dim exStyle As UInteger = GetWindowLong(ap.MainWindowHandle, GWL_EXSTYLE)
-                            If (exStyle And WindowStylesEx.WS_EX_COMPOSITED) <> WindowStylesEx.WS_EX_COMPOSITED Then
-                                SetWindowLong(ap.MainWindowHandle, GWL_EXSTYLE, exStyle Or WindowStylesEx.WS_EX_COMPOSITED)
-                                Debug.Print($"set {ap.Name} as composited")
-                            End If
-                        ElseIf My.Settings.gameOnOverview AndAlso ap.IsActive Then ' andalso ap.isdl
+                        If GetGUIThreadInfo(ap.MainThreadId, gti) AndAlso (gti.flags = 20) Then
+                            If Not doNotReplaceSysM Then
 
-                            If GetGUIThreadInfo(ap.MainThreadId, gti) AndAlso (gti.flags = 20) Then
+                                'check if sysmenu is opened from taskbar/tbthumb
+                                Dim hwnd = GetAncestor(WindowFromPoint(Control.MousePosition), GA_ROOT)
+                                Dim clss = GetWindowClass(hwnd)
+                                dBug.Print($"clss ""{clss}""")
+                                If {"Shell_TrayWnd", "Shell_SecondaryTrayWnd", "XamlExplorerHostIslandWindow", "TaskListThumbnailWnd"}.Contains(clss) Then
+                                    doNotReplaceSysM = True
+                                End If
+
+                                If Not doNotReplaceSysM Then
+                                    Me.Invoke(Sub() If Not but.RectangleToScreen(but.ClientRectangle).Contains(MousePosition) Then doNotReplaceSysM = True)
+                                End If
+
                                 If Not doNotReplaceSysM Then
 
-                                    'check if sysmenu is opened from taskbar/tbthumb
-                                    Dim hwnd = GetAncestor(WindowFromPoint(Control.MousePosition), GA_ROOT)
-                                    Dim clss = GetWindowClass(hwnd)
-                                    dBug.Print($"clss ""{clss}""")
-                                    If {"Shell_TrayWnd", "Shell_SecondaryTrayWnd", "XamlExplorerHostIslandWindow", "TaskListThumbnailWnd"}.Contains(clss) Then
-                                        doNotReplaceSysM = True
-                                    End If
+                                    dBug.Print($"gti.flags2 {gti.flags}")
 
-                                    If Not doNotReplaceSysM Then
-                                        Me.Invoke(Sub() If Not but.RectangleToScreen(but.ClientRectangle).Contains(MousePosition) Then doNotReplaceSysM = True)
-                                    End If
+                                    'Me.BeginInvoke(Sub()
+                                                       dBug.Print($"rects  cr {but.ClientRectangle}  brts {but.RectangleToScreen(but.ClientRectangle)} mp {MousePosition}")
 
-                                    If Not doNotReplaceSysM Then
+                                                       PostMessage(ap.MainWindowHandle, WM_CANCELMODE, 0, 0) 'close client SysMenu
 
-                                        dBug.Print($"gti.flags2 {gti.flags}")
+                                                       Dim pt = but.PointToClient(Control.MousePosition)
+                                                       dBug.Print($"alt sysmenu override: {pt}")
 
-                                        Me.BeginInvoke(Sub()
-                                                           dBug.Print($"rects  cr {but.ClientRectangle}  brts {but.RectangleToScreen(but.ClientRectangle)} mp {MousePosition}")
+                                                       If My.Computer.Keyboard.CtrlKeyDown Then
+                                                           cmsQuickLaunch.Show(but, pt)
+                                                       Else
+                                                           cmsAlt.Show(but, pt)
+                                                       End If
 
-                                                           PostMessage(ap.MainWindowHandle, WM_CANCELMODE, 0, 0) 'close client SysMenu
-
-                                                           Dim pt = but.PointToClient(Control.MousePosition)
-                                                           dBug.Print($"alt sysmenu override: {pt}")
-
-                                                           If My.Computer.Keyboard.CtrlKeyDown Then
-                                                               cmsQuickLaunch.Show(but, pt)
-                                                           Else
-                                                               cmsAlt.Show(but, pt)
-                                                           End If
-
-                                                       End Sub)
-                                    End If
-
+                                    '             End Sub)
                                 End If
+
+                            End If
+                        Else
+                            doNotReplaceSysM = False
+                        End If
+                    End If
+
+                    If but.pidCache <> ap.Id Then but.BackgroundImage = Nothing
+                    If but.BackgroundImage Is Nothing Then
+                        Using ico As Bitmap = ap.GetIcon?.ToBitmap
+                            Dim img As Image = Nothing
+                            If ico IsNot Nothing Then
+                                img = New Bitmap(ico, New Size(16, 16))
+                                dBug.Print($"{ap.Name} icon updated")
+                            End If
+                            ' Me.BeginInvoke(Sub() but.BackgroundImage = img)
+                            but.BackgroundImage = img
+                        End Using
+                    End If
+                    but.pidCache = ap.Id
+
+                    Dim sw = swDict.GetOrAdd(ap.Id, Stopwatch.StartNew)
+                    If but.Image Is Nothing OrElse sw.ElapsedMilliseconds > 200 Then
+                        sw.Reset()
+                        EnqueueLowPriJob(ap.Id, Sub()
+                                                    Threading.Thread.Sleep(Rnd() * 33)
+                                                    Dim img As Image = ap.GetHealthbar
+                                                    Me.BeginInvoke(Sub()
+                                                                       but.Image?.Dispose()
+                                                                       but.Image = img
+                                                                       sw.Start()
+                                                                   End Sub)
+                                                End Sub)
+                    End If
+
+                    but.ContextMenuStrip = cmsAlt
+                    'Me.Invoke(Function() cboAlt.SelectedIndex = 0) 'do not use index as it changes when hovering dropdown items
+                    If pnlOverview.Visible Then
+                        If Not startThumbsDict.ContainsKey(apID) Then
+
+                            Dim thumbid As IntPtr = IntPtr.Zero
+                            DwmRegisterThumbnail(ScalaHandle, ap.MainWindowHandle, thumbid)
+                            If thumbid <> IntPtr.Zero Then
+                                startThumbsDict(apID) = thumbid
+                                dBug.Print($"registered thumb {startThumbsDict(apID)} {ap.Name} {apID}")
                             Else
-                                doNotReplaceSysM = False
+                                dBug.Print($"regtumb error {ap.Name} {apID}")
                             End If
                         End If
 
-                        If but.pidCache <> ap.Id Then but.BackgroundImage = Nothing
-                        If but.BackgroundImage Is Nothing Then
-                            Using ico As Bitmap = ap.GetIcon?.ToBitmap
-                                Dim img As Image = Nothing
-                                If ico IsNot Nothing Then
-                                    img = New Bitmap(ico, New Size(16, 16))
-                                    dBug.Print($"{ap.Name} icon updated")
-                                End If
-                                Me.BeginInvoke(Sub() but.BackgroundImage = img)
-                            End Using
-                        End If
-                        but.pidCache = ap.Id
-
-                        Dim sw = swDict.GetOrAdd(ap.Id, Stopwatch.StartNew)
-                        If but.Image Is Nothing OrElse sw.ElapsedMilliseconds > 200 Then
-                            sw.Reset()
-                            EnqueueLowPriJob(ap.Id, Sub()
-                                                        Threading.Thread.Sleep(Rnd() * 33)
-                                                        Dim img As Image = ap.GetHealthbar
-                                                        Me.BeginInvoke(Sub()
-                                                                           but.Image?.Dispose()
-                                                                           but.Image = img
-                                                                           sw.Start()
-                                                                       End Sub)
-                                                    End Sub)
-                        End If
-
-                        but.ContextMenuStrip = cmsAlt
-                        'Me.Invoke(Function() cboAlt.SelectedIndex = 0) 'do not use index as it changes when hovering dropdown items
-                        If pnlOverview.Visible Then
-                            If Not startThumbsDict.ContainsKey(apID) Then
-
-                                Dim thumbid As IntPtr = IntPtr.Zero
-                                DwmRegisterThumbnail(ScalaHandle, ap.MainWindowHandle, thumbid)
-                                If thumbid <> IntPtr.Zero Then
-                                    startThumbsDict(apID) = thumbid
-                                    dBug.Print($"registered thumb {startThumbsDict(apID)} {ap.Name} {apID}")
-                                Else
-                                    dBug.Print($"regtumb error {ap.Name} {apID}")
-                                End If
-                            End If
-
-                            rectDic(apID) = but.ThumbRECT
-                            Dim prp As New DWM_THUMBNAIL_PROPERTIES With {
+                        rectDic(apID) = but.ThumbRECT
+                        Dim prp As New DWM_THUMBNAIL_PROPERTIES With {
                                 .dwFlags = DwmThumbnailFlags.DWM_TNP_OPACITY Or DwmThumbnailFlags.DWM_TNP_VISIBLE Or DwmThumbnailFlags.DWM_TNP_RECTDESTINATION Or DwmThumbnailFlags.DWM_TNP_SOURCECLIENTAREAONLY,
                                 .opacity = opaDict.GetValueOrDefault(apID, If(chkDebug.Checked, 128, 255)),
                                 .fVisible = True,
@@ -463,21 +465,162 @@ Partial NotInheritable Class FrmMain
                                 .fSourceClientAreaOnly = True}
 
 
-                            DwmUpdateThumbnailProperties(startThumbsDict(apID), prp)
-                        End If
-                    Else 'buttons w/o alts
-
-                        but.BeginInvoke(Sub() but.Text = "")
-                        but.AP = Nothing
-                        but.ContextMenuStrip = cmsQuickLaunch
-                        but.BackgroundImage = Nothing
-                        but.Image = Nothing
-                        but.pidCache = 0
-
+                        DwmUpdateThumbnailProperties(startThumbsDict(apID), prp)
                     End If
-                Catch
-                End Try
-            End Sub)
+                Else 'buttons w/o alts
+
+                    'but.BeginInvoke(Sub() but.Text = "")
+                    but.Text = ""
+                    but.AP = Nothing
+                    but.ContextMenuStrip = cmsQuickLaunch
+                    but.BackgroundImage = Nothing
+                    but.Image = Nothing
+                    but.pidCache = 0
+
+                End If
+            Catch
+            End Try
+            butcounter += 1
+        Next
+        'Parallel.ForEach(visibleButtons, New ParallelOptions With {.MaxDegreeOfParallelism = Math.Max(1, usableCores \ 2)},
+        '    Sub(but As AButton, ls As ParallelLoopState, butCounter As Integer)
+        '        Try
+        '            Dim apCounter = butCounter
+        '            If apCounter >= topCount Then apCounter = butCounter - skipCount + topCount
+        '            'dBug.print($"pfe tick{TickCounter} but{butCounter} ap{apCounter} bot{botCount} top{topCount} skip{skipCount}")
+        '            If apCounter < alts.Count AndAlso
+        '              (butCounter < topCount OrElse butCounter >= skipCount) AndAlso
+        '              Not alts(apCounter).HasExited Then
+        '                'buttons with alts
+
+        '                Dim ap As AstoniaProcess = alts(apCounter)
+        '                Dim apID = ap.Id
+        '                but.AP = ap
+        '                but.BeginInvoke(Sub() but.Text = ap.DisplayName)
+
+        '                If ap.IsActive() Then
+        '                    but.Font = AButton.BoldFont
+        '                    but.BeginInvoke(Sub() but.Select())
+        '                Else
+        '                    but.Font = AButton.NormalFont
+        '                End If
+
+        '                If Not ap.isSDL Then
+        '                    Dim exStyle As UInteger = GetWindowLong(ap.MainWindowHandle, GWL_EXSTYLE)
+        '                    If (exStyle And WindowStylesEx.WS_EX_COMPOSITED) <> WindowStylesEx.WS_EX_COMPOSITED Then
+        '                        SetWindowLong(ap.MainWindowHandle, GWL_EXSTYLE, exStyle Or WindowStylesEx.WS_EX_COMPOSITED)
+        '                        Debug.Print($"set {ap.Name} as composited")
+        '                    End If
+        '                ElseIf My.Settings.gameOnOverview AndAlso ap.IsActive Then ' andalso ap.isdl
+
+        '                    If GetGUIThreadInfo(ap.MainThreadId, gti) AndAlso (gti.flags = 20) Then
+        '                        If Not doNotReplaceSysM Then
+
+        '                            'check if sysmenu is opened from taskbar/tbthumb
+        '                            Dim hwnd = GetAncestor(WindowFromPoint(Control.MousePosition), GA_ROOT)
+        '                            Dim clss = GetWindowClass(hwnd)
+        '                            dBug.Print($"clss ""{clss}""")
+        '                            If {"Shell_TrayWnd", "Shell_SecondaryTrayWnd", "XamlExplorerHostIslandWindow", "TaskListThumbnailWnd"}.Contains(clss) Then
+        '                                doNotReplaceSysM = True
+        '                            End If
+
+        '                            If Not doNotReplaceSysM Then
+        '                                Me.Invoke(Sub() If Not but.RectangleToScreen(but.ClientRectangle).Contains(MousePosition) Then doNotReplaceSysM = True)
+        '                            End If
+
+        '                            If Not doNotReplaceSysM Then
+
+        '                                dBug.Print($"gti.flags2 {gti.flags}")
+
+        '                                Me.BeginInvoke(Sub()
+        '                                                   dBug.Print($"rects  cr {but.ClientRectangle}  brts {but.RectangleToScreen(but.ClientRectangle)} mp {MousePosition}")
+
+        '                                                   PostMessage(ap.MainWindowHandle, WM_CANCELMODE, 0, 0) 'close client SysMenu
+
+        '                                                   Dim pt = but.PointToClient(Control.MousePosition)
+        '                                                   dBug.Print($"alt sysmenu override: {pt}")
+
+        '                                                   If My.Computer.Keyboard.CtrlKeyDown Then
+        '                                                       cmsQuickLaunch.Show(but, pt)
+        '                                                   Else
+        '                                                       cmsAlt.Show(but, pt)
+        '                                                   End If
+
+        '                                               End Sub)
+        '                            End If
+
+        '                        End If
+        '                    Else
+        '                        doNotReplaceSysM = False
+        '                    End If
+        '                End If
+
+        '                If but.pidCache <> ap.Id Then but.BackgroundImage = Nothing
+        '                If but.BackgroundImage Is Nothing Then
+        '                    Using ico As Bitmap = ap.GetIcon?.ToBitmap
+        '                        Dim img As Image = Nothing
+        '                        If ico IsNot Nothing Then
+        '                            img = New Bitmap(ico, New Size(16, 16))
+        '                            dBug.Print($"{ap.Name} icon updated")
+        '                        End If
+        '                        Me.BeginInvoke(Sub() but.BackgroundImage = img)
+        '                    End Using
+        '                End If
+        '                but.pidCache = ap.Id
+
+        '                Dim sw = swDict.GetOrAdd(ap.Id, Stopwatch.StartNew)
+        '                If but.Image Is Nothing OrElse sw.ElapsedMilliseconds > 200 Then
+        '                    sw.Reset()
+        '                    EnqueueLowPriJob(ap.Id, Sub()
+        '                                                Threading.Thread.Sleep(Rnd() * 33)
+        '                                                Dim img As Image = ap.GetHealthbar
+        '                                                Me.BeginInvoke(Sub()
+        '                                                                   but.Image?.Dispose()
+        '                                                                   but.Image = img
+        '                                                                   sw.Start()
+        '                                                               End Sub)
+        '                                            End Sub)
+        '                End If
+
+        '                but.ContextMenuStrip = cmsAlt
+        '                'Me.Invoke(Function() cboAlt.SelectedIndex = 0) 'do not use index as it changes when hovering dropdown items
+        '                If pnlOverview.Visible Then
+        '                    If Not startThumbsDict.ContainsKey(apID) Then
+
+        '                        Dim thumbid As IntPtr = IntPtr.Zero
+        '                        DwmRegisterThumbnail(ScalaHandle, ap.MainWindowHandle, thumbid)
+        '                        If thumbid <> IntPtr.Zero Then
+        '                            startThumbsDict(apID) = thumbid
+        '                            dBug.Print($"registered thumb {startThumbsDict(apID)} {ap.Name} {apID}")
+        '                        Else
+        '                            dBug.Print($"regtumb error {ap.Name} {apID}")
+        '                        End If
+        '                    End If
+
+        '                    rectDic(apID) = but.ThumbRECT
+        '                    Dim prp As New DWM_THUMBNAIL_PROPERTIES With {
+        '                        .dwFlags = DwmThumbnailFlags.DWM_TNP_OPACITY Or DwmThumbnailFlags.DWM_TNP_VISIBLE Or DwmThumbnailFlags.DWM_TNP_RECTDESTINATION Or DwmThumbnailFlags.DWM_TNP_SOURCECLIENTAREAONLY,
+        '                        .opacity = opaDict.GetValueOrDefault(apID, If(chkDebug.Checked, 128, 255)),
+        '                        .fVisible = True,
+        '                        .rcDestination = rectDic(apID),
+        '                        .fSourceClientAreaOnly = True}
+
+
+        '                    DwmUpdateThumbnailProperties(startThumbsDict(apID), prp)
+        '                End If
+        '            Else 'buttons w/o alts
+
+        '                but.BeginInvoke(Sub() but.Text = "")
+        '                but.AP = Nothing
+        '                but.ContextMenuStrip = cmsQuickLaunch
+        '                but.BackgroundImage = Nothing
+        '                but.Image = Nothing
+        '                but.pidCache = 0
+
+        '            End If
+        '        Catch
+        '        End Try
+        '    End Sub)
 
 
         Dim thumbContainedMouse As Boolean = False
