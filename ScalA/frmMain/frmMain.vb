@@ -624,16 +624,20 @@ Partial Public NotInheritable Class FrmMain
     Private Sub prioritySetter()
         Do
             Threading.Thread.Sleep(500)
-            If Not Me.IsDisposed AndAlso pnlOverview.IsHandleCreated AndAlso Not pnlOverview.IsDisposed AndAlso My.Settings.gameOnOverview AndAlso Me.Invoke(Function() pnlOverview.Visible) Then
-                Threading.Thread.Sleep(25)
-                If Not Me.IsDisposed Then
-                    Dim ablist As List(Of AButton) = Me.Invoke(Function() pnlOverview.Controls.OfType(Of AButton).Where(Function(a) a.Visible AndAlso a.AP IsNot Nothing).ToList)
-                    For Each ab As AButton In ablist
-                        Threading.Thread.Sleep(25)
-                        If Not ab?.IsDisposed Then ab.AP?.setPriority(My.Settings.Priority)
-                    Next
+            Try
+                If Not Me.IsDisposed AndAlso pnlOverview.IsHandleCreated AndAlso Not pnlOverview.IsDisposed AndAlso My.Settings.gameOnOverview AndAlso Me.Invoke(Function() pnlOverview.Visible) Then
+                    Threading.Thread.Sleep(25)
+                    If Not Me.IsDisposed Then
+                        Dim ablist As List(Of AButton) = Me.Invoke(Function() pnlOverview.Controls.OfType(Of AButton).Where(Function(a) a.Visible AndAlso a.AP IsNot Nothing).ToList)
+                        For Each ab As AButton In ablist
+                            Threading.Thread.Sleep(25)
+                            If Not ab?.IsDisposed Then ab.AP?.setPriority(My.Settings.Priority)
+                        Next
+                    End If
                 End If
-            End If
+            Catch ex As Exception
+
+            End Try
         Loop
     End Sub
 
