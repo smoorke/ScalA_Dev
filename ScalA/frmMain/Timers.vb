@@ -433,11 +433,13 @@ Partial NotInheritable Class FrmMain
                         EnqueueLowPriJob(ap.Id, Sub()
                                                     Threading.Thread.Sleep(Rnd() * 33)
                                                     Dim img As Image = ap.GetHealthbar
-                                                    Me.BeginInvoke(Sub()
-                                                                       but.Image?.Dispose()
-                                                                       but.Image = img
-                                                                       sw.Start()
-                                                                   End Sub)
+                                                    If img IsNot Nothing Then
+                                                        Me.BeginInvoke(Sub()
+                                                                           but.Image?.Dispose()
+                                                                           but.Image = img
+                                                                           sw.Start()
+                                                                       End Sub)
+                                                    End If
                                                 End Sub)
                     End If
 

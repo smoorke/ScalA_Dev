@@ -1098,7 +1098,7 @@ Public NotInheritable Class AstoniaProcess : Implements IDisposable
         '    Char hp, shield,end, mana; 4 5 6 7
         If Me.isSDL Then
             va.Read(0, shm)
-
+            If shm.base = 0 Then Return Nothing
             'Dim bars(4) As Byte
             'va.ReadArray(Of Byte)(4, bars, 0, 4)
             Using g As Graphics = Graphics.FromImage(bmp)
