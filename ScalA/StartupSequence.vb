@@ -3,7 +3,7 @@
 Module StartupSequence
 
     Public StartupMutex As Mutex
-    Public ReadOnly StartupMutexName As String = $"ScalA_Startup_Mutex_{IPC.MeStr}"
+    Public ReadOnly StartupMutexName As String = $"ScalA_Startup_Mutex_{IPC.MeHash}"
 
     Sub Main()
 
@@ -32,38 +32,58 @@ Module StartupSequence
                 If Not createdNew Then
                     Debug.Print("Second instance detected.")
 
-                    Dim primaryInfo = IPC.GetPrimaryWindowInfo()
-                    Dim primaryHwnd As IntPtr = primaryInfo.Item1
+                    Dim primaryHwnd As IntPtr = IntPtr.Zero
+                    For attempt As Integer = 1 To 20
+                        primaryHwnd = IPC.GetPrimaryWindowInfo().Item1
+                        If primaryHwnd <> IntPtr.Zero Then Exit For
+                        Thread.Sleep(100)
+                    Next
 
                     If primaryHwnd <> IntPtr.Zero Then
-                        ' If minimized, restore it first
-                        If IsIconic(primaryHwnd) Then SendMessage(primaryHwnd, WM_SYSCOMMAND, SC_RESTORE, IntPtr.Zero)
+                        If IsIconic(primaryHwnd) Then
+                            SendMessage(primaryHwnd, WM_SYSCOMMAND, SC_RESTORE, IntPtr.Zero)
+                        End If
 
-                        ' Force it or selected client to the foreground
-                        Dim si As ScalAInfo = IPC.GetOtherInstancesWithSamePath().FirstOrDefault
+                        Dim si As ScalAInfo = IPC.GetOtherInstancesWithSamePath().FirstOrDefault()
                         If si.isOnOverview Then
                             SetForegroundWindow(primaryHwnd)
                         Else
                             Try
                                 Dim pp As Process = Process.GetProcessById(si.AltPPid)
-                                If IsIconic(pp.MainWindowHandle) Then SendMessage(pp.MainWindowHandle, WM_SYSCOMMAND, SC_RESTORE, IntPtr.Zero)
-                                AppActivate(si.AltPPid)
+                                If pp.MainWindowHandle <> IntPtr.Zero Then
+                                    If IsIconic(pp.MainWindowHandle) Then
+                                        SendMessage(pp.MainWindowHandle, WM_SYSCOMMAND, SC_RESTORE, IntPtr.Zero)
+                                    End If
+                                    AppActivate(si.AltPPid)
+                                Else
+                                    SetForegroundWindow(primaryHwnd)
+                                End If
                             Catch ex As Exception
                                 SetForegroundWindow(primaryHwnd)
                             End Try
                         End If
-
-                        Return
                     End If
+
+                    ' Always exit when another instance already owns the mutex
+                    Return
                 End If
             End If
         End If
 
-
-        Application.EnableVisualStyles()
-        Application.SetCompatibleTextRenderingDefault(False)
-        Application.Run(FrmMain)
-        My.Settings.Save()
-        StartupMutex?.ReleaseMutex()
+        Try
+            Application.EnableVisualStyles()
+            Application.SetCompatibleTextRenderingDefault(False)
+            Application.Run(FrmMain)
+            My.Settings.Save()
+        Finally
+            If StartupMutex IsNot Nothing Then
+                Try
+                    StartupMutex.ReleaseMutex()
+                Catch ex As ApplicationException
+                    ' Mutex was not owned by this thread
+                End Try
+                StartupMutex.Dispose()
+            End If
+        End Try
     End Sub
 End Module

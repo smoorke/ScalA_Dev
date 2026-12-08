@@ -1,11 +1,21 @@
 ﻿Imports System.IO.MemoryMappedFiles
 Imports System.Runtime.InteropServices
 Imports System.Threading
+Imports System.Security.Cryptography
+Imports System.Text
 Module IPC
 
-    Public ReadOnly MeStr As String = Application.ExecutablePath.Replace(":", "").Replace("\", "").Replace(".", "")
-    Private ReadOnly _mmfSI As MemoryMappedFile = MemoryMappedFile.CreateOrOpen($"ScalA_IPCSI_{MeStr}", 1 + 1)
+    Public ReadOnly MeHash As String = GetPathKey(Application.ExecutablePath) 'Application.ExecutablePath.Replace(":", "").Replace("\", "").Replace(".", "")
+    Private ReadOnly _mmfSI As MemoryMappedFile = MemoryMappedFile.CreateOrOpen($"ScalA_IPCSI_{MeHash}", 1 + 1)
     Private ReadOnly _mmvaSI As MemoryMappedViewAccessor = _mmfSI.CreateViewAccessor()
+
+    Private Function GetPathKey(exePath As String) As String
+        Dim normalized As String = IO.Path.GetFullPath(exePath).ToLowerInvariant()
+        Using sha As SHA256 = SHA256.Create()
+            Dim hashBytes As Byte() = sha.ComputeHash(Encoding.UTF8.GetBytes(normalized))
+            Return BitConverter.ToString(hashBytes).Replace("-", "")
+        End Using
+    End Function
 
     Public Property AlreadyOpen As Boolean
         Get
@@ -25,7 +35,7 @@ Module IPC
     End Property
 
     ' Dedicated MMF for sharing the primary instance's HWND and PID
-    Private ReadOnly _mmfPrimary As MemoryMappedFile = MemoryMappedFile.CreateOrOpen($"ScalA_PrimaryInstanceInfo{MeStr}", Marshal.SizeOf(Of IntPtr) + Marshal.SizeOf(Of Integer))
+    Private ReadOnly _mmfPrimary As MemoryMappedFile = MemoryMappedFile.CreateOrOpen($"ScalA_PrimaryInstanceInfo{MeHash}", Marshal.SizeOf(Of IntPtr) + Marshal.SizeOf(Of Integer))
     Private ReadOnly _mmvaPrimary As MemoryMappedViewAccessor = _mmfPrimary.CreateViewAccessor()
 
     ' Called by the First Instance once FrmMain is loaded and has a valid Handle
