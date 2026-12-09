@@ -1136,6 +1136,9 @@ Partial Public NotInheritable Class FrmMain
                 If Not TryGetIconFromCache(qli, ico) Then
                     needsLoad = IO.File.Exists(qli.path & "Desktop.ini")
                     ico = If(ScaledScrollable.Scaling < 1.25!, folderIcon, bigfoldericon)
+                    If hidden Then
+                        ico = ico.AsTransparent(If(My.Settings.DarkMode, 0.4, 0.5))
+                    End If
                 End If
 
                 Dim smenu As New ScaledScrollable.ToolStripMenuItem(If(vis, dispname.Replace("&", "&&"), "*Hidden*"), ico) With {.Tag = qli, .Visible = vis, .DoubleClickEnabled = True, .Checked = clipBoardInfo.Files?.Contains(fulldirs)}
@@ -1214,6 +1217,9 @@ Partial Public NotInheritable Class FrmMain
                             If Not TryGetIconFromCache(qli, ico) Then
                                 needsLoad = True
                                 ico = If(ScaledScrollable.Scaling < 1.25!, folderIconWithOverlay, bigFolderIconWithOverlay)
+                                If hidden Then
+                                    ico = ico.AsTransparent(If(My.Settings.DarkMode, 0.4, 0.5))
+                                End If
                             Else
                                 If Not String.IsNullOrEmpty(qli.target) AndAlso
                                        Not CallAsTaskWithTimeout(AddressOf IO.Directory.Exists, qli.target, 100) Then
@@ -1572,6 +1578,9 @@ Partial Public NotInheritable Class FrmMain
                                           Sub(it As ToolStripMenuItem)
                                               Dim qli As QLInfo = it.Tag
                                               Dim ico = GetSetIconFromCache(qli)
+                                              If qli.hidden Then
+                                                  ico = ico.AsTransparent(If(My.Settings.DarkMode, 0.4, 0.5))
+                                              End If
                                               If qli.path.EndsWith(".lnk") AndAlso Not String.IsNullOrEmpty(qli.target) AndAlso
                                                 Not CallAsTaskWithTimeout(Function(p) IO.File.Exists(p) OrElse IO.Directory.Exists(p), qli.target, 500) Then
                                                   ico = ico.addOverlay(My.Resources.WarningOverlay, True)
