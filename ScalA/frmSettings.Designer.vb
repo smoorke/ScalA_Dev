@@ -852,7 +852,7 @@ Partial NotInheritable Class FrmSettings
         'ChkQLResolveLnk
         '
         Me.ChkQLResolveLnk.AutoSize = True
-        Me.ChkQLResolveLnk.Location = New System.Drawing.Point(167, 62)
+        Me.ChkQLResolveLnk.Location = New System.Drawing.Point(104, 62)
         Me.ChkQLResolveLnk.Name = "ChkQLResolveLnk"
         Me.ChkQLResolveLnk.Size = New System.Drawing.Size(119, 17)
         Me.ChkQLResolveLnk.TabIndex = 27
@@ -863,13 +863,12 @@ Partial NotInheritable Class FrmSettings
         'ChkQLShowHidden
         '
         Me.ChkQLShowHidden.AutoSize = True
-        Me.ChkQLShowHidden.Location = New System.Drawing.Point(32, 62)
+        Me.ChkQLShowHidden.Location = New System.Drawing.Point(17, 62)
         Me.ChkQLShowHidden.Name = "ChkQLShowHidden"
-        Me.ChkQLShowHidden.Size = New System.Drawing.Size(126, 17)
+        Me.ChkQLShowHidden.Size = New System.Drawing.Size(90, 17)
         Me.ChkQLShowHidden.TabIndex = 26
-        Me.ChkQLShowHidden.Text = "Always Show Hidden"
-        Me.ttSettings.SetToolTip(Me.ChkQLShowHidden, "Always Show Hidden and System Items." & Global.Microsoft.VisualBasic.ChrW(13) & Global.Microsoft.VisualBasic.ChrW(10) & "Press Ctrl + Shift to override when this se" &
-        "tting is off.")
+        Me.ChkQLShowHidden.Text = "Show Hidden"
+        Me.ttSettings.SetToolTip(Me.ChkQLShowHidden, "Show Hidden and System Items." & Global.Microsoft.VisualBasic.ChrW(13))
         Me.ChkQLShowHidden.UseVisualStyleBackColor = True
         '
         'chkHoverActivate
@@ -1648,8 +1647,8 @@ Partial NotInheritable Class FrmSettings
         Me.tabSortAndBL.Controls.Add(Me.btnHelp)
         Me.tabSortAndBL.Controls.Add(Me.txtBotSort)
         Me.tabSortAndBL.Controls.Add(Me.txtTopSort)
-        Me.tabSortAndBL.Controls.Add(Me.chkWhitelist)
         Me.tabSortAndBL.Controls.Add(GroupBox2)
+        Me.tabSortAndBL.Controls.Add(Me.chkWhitelist)
         Me.tabSortAndBL.Location = New System.Drawing.Point(4, 25)
         Me.tabSortAndBL.Margin = New System.Windows.Forms.Padding(0)
         Me.tabSortAndBL.Name = "tabSortAndBL"
