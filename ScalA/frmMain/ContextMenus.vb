@@ -1310,90 +1310,90 @@ Partial Public NotInheritable Class FrmMain
         End If
 
         If isEmpty Then
-            menuItems.Add(New ToolStripMenuItem("(Empty)", EmptyIcon) With {.Enabled = False, .ToolTipText = $"{If(hiddencount, $"Press Ctrl-Shift to reveal {hiddencount} Files/Dirs.{vbCrLf}", "")}Folder may still contain unwatched items.{vbCrLf}Go to Settings/QL and adjust Filter if you are missing files."})
-            clipBoardInfo = GetClipboardFilesAndAction()
-            If clipBoardInfo.Files?.Count > 0 AndAlso clipBoardInfo.Files.Any(Function(f) IO.File.Exists(f) OrElse IO.Directory.Exists(f)) Then
+            menuItems.Add(New ToolStripMenuItem("(Empty)", EmptyIcon) With {.Tag = New QLInfo With {.path = pth & "Empty"}, .Enabled = False, .ToolTipText = $"{If(hiddencount, $"Press Ctrl-Shift To reveal {hiddencount} Files/Dirs.{vbCrLf}", "")}Folder may still contain unwatched items.{vbCrLf}Go to Settings/QL and adjust Filter if you are missing files.{vbCrLf}{vbCrLf}RightMouseButton: Open ContextMenu"})
+            'clipBoardInfo = GetClipboardFilesAndAction()
+            'If clipBoardInfo.Files?.Count > 0 AndAlso clipBoardInfo.Files.Any(Function(f) IO.File.Exists(f) OrElse IO.Directory.Exists(f)) Then
 
 
-                PasteSep = New ToolStripSeparator
+            '    PasteSep = New ToolStripSeparator
 
-                menuItems.Add(PasteSep)
+            '    menuItems.Add(PasteSep)
 
-                pasteTSItem = New ToolStripMenuItem("Paste ", Nothing, AddressOf ClipAction)
+            '    pasteTSItem = New ToolStripMenuItem("Paste ", Nothing, AddressOf ClipAction)
 
-                menuItems.Add(pasteTSItem)
-                If clipBoardInfo.Action.HasFlag(DragDropEffects.Link) Then
-                    pasteLinkTSItem = New ToolStripMenuItem("Paste Shortcut", Nothing, AddressOf ClipAction)
-                    menuItems.Add(pasteLinkTSItem)
-                End If
+            '    menuItems.Add(pasteTSItem)
+            '    If clipBoardInfo.Action.HasFlag(DragDropEffects.Link) Then
+            '        pasteLinkTSItem = New ToolStripMenuItem("Paste Shortcut", Nothing, AddressOf ClipAction)
+            '        menuItems.Add(pasteLinkTSItem)
+            '    End If
 
-                pasteTSItem.Tag = New MenuTag With {.path = pth & "Empty", .action = "Paste"}
-                pasteLinkTSItem.Tag = New MenuTag With {.path = pth & "Empty", .action = "PasteLink"}
+            '    pasteTSItem.Tag = New MenuTag With {.path = pth & "Empty", .action = "Paste"}
+            '    pasteLinkTSItem.Tag = New MenuTag With {.path = pth & "Empty", .action = "PasteLink"}
 
-                If clipBoardInfo.Files.Count = 1 Then
-                    Dim fil As String = clipBoardInfo.Files(0)
-                    If Not (IO.File.Exists(fil) OrElse IO.Directory.Exists(fil)) Then
-                        Debug.Print("file/dir missing")
-                        PasteSep.Visible = False
-                        pasteTSItem.Visible = False
-                        pasteLinkTSItem.Visible = False
-                    Else
-                        Dim nm As String = IO.Path.GetFileName(fil)
-                        If String.IsNullOrEmpty(nm) Then nm = fil
-                        If hideExt.Contains(IO.Path.GetExtension(nm)) Then
-                            nm = IO.Path.GetFileNameWithoutExtension(nm)
-                        End If
-                        pasteTSItem.Text = $"{If(clipBoardInfo.Action.HasFlag(DragDropEffects.Move), "Move", "Paste")} ""{nm.CapWithEllipsis(16)}"""
-                        pasteTSItem.ToolTipText = If(nm.Length > 16, nm, "")
+            '    If clipBoardInfo.Files.Count = 1 Then
+            '        Dim fil As String = clipBoardInfo.Files(0)
+            '        If Not (IO.File.Exists(fil) OrElse IO.Directory.Exists(fil)) Then
+            '            Debug.Print("file/dir missing")
+            '            PasteSep.Visible = False
+            '            pasteTSItem.Visible = False
+            '            pasteLinkTSItem.Visible = False
+            '        Else
+            '            Dim nm As String = IO.Path.GetFileName(fil)
+            '            If String.IsNullOrEmpty(nm) Then nm = fil
+            '            If hideExt.Contains(IO.Path.GetExtension(nm)) Then
+            '                nm = IO.Path.GetFileNameWithoutExtension(nm)
+            '            End If
+            '            pasteTSItem.Text = $"{If(clipBoardInfo.Action.HasFlag(DragDropEffects.Move), "Move", "Paste")} ""{nm.CapWithEllipsis(16)}"""
+            '            pasteTSItem.ToolTipText = If(nm.Length > 16, nm, "")
 
-                        If clipBoardInfo.Files(0).ToLower.EndsWith(".lnk") Then
-                            pasteLinkTSItem.Visible = False
-                        Else
-                            pasteLinkTSItem.Text = "Paste Shortcut"
-                        End If
+            '            If clipBoardInfo.Files(0).ToLower.EndsWith(".lnk") Then
+            '                pasteLinkTSItem.Visible = False
+            '            Else
+            '                pasteLinkTSItem.Text = "Paste Shortcut"
+            '            End If
 
-                        Task.Run(Sub()
-                                     Dim img = GetIconFromFile(fil, supressCacheMiss:=True)
-                                     Me.Invoke(Sub()
-                                                   pasteTSItem.Image = img
-                                                   If clipBoardInfo.Files(0).ToLower.EndsWith(".lnk") Then
-                                                       pasteTSItem.Image = img.addOverlay(My.Resources.shortcutOverlay)
-                                                   Else
-                                                       pasteLinkTSItem.Image = img.addOverlay(My.Resources.shortcutOverlay)
-                                                   End If
-                                               End Sub)
-                                 End Sub)
-                    End If
-                Else
-                    pasteTSItem.Text = $"{If(clipBoardInfo.Action.HasFlag(DragDropEffects.Move), "Move", "Paste")} Multiple ({clipBoardInfo.Files?.Count})"
+            '            Task.Run(Sub()
+            '                         Dim img = GetIconFromFile(fil, supressCacheMiss:=True)
+            '                         Me.Invoke(Sub()
+            '                                       pasteTSItem.Image = img
+            '                                       If clipBoardInfo.Files(0).ToLower.EndsWith(".lnk") Then
+            '                                           pasteTSItem.Image = img.addOverlay(My.Resources.shortcutOverlay)
+            '                                       Else
+            '                                           pasteLinkTSItem.Image = img.addOverlay(My.Resources.shortcutOverlay)
+            '                                       End If
+            '                                   End Sub)
+            '                     End Sub)
+            '        End If
+            '    Else
+            '        pasteTSItem.Text = $"{If(clipBoardInfo.Action.HasFlag(DragDropEffects.Move), "Move", "Paste")} Multiple ({clipBoardInfo.Files?.Count})"
 
-                    Dim idx = 0
-                    Dim sb As New Text.StringBuilder
-                    For Each clippath As String In clipBoardInfo.Files
-                        sb.AppendLine(IO.Path.GetFileName(clippath) & If(IO.Directory.Exists(clippath), "\", ""))
-                        idx += 1
-                        If idx >= 5 Then
-                            sb.AppendLine($"<and {clipBoardInfo.Files.Count - idx} more>")
-                            Exit For
-                        End If
-                    Next
-                    pasteTSItem.ToolTipText = sb.ToString
+            '        Dim idx = 0
+            '        Dim sb As New Text.StringBuilder
+            '        For Each clippath As String In clipBoardInfo.Files
+            '            sb.AppendLine(IO.Path.GetFileName(clippath) & If(IO.Directory.Exists(clippath), "\", ""))
+            '            idx += 1
+            '            If idx >= 5 Then
+            '                sb.AppendLine($"<and {clipBoardInfo.Files.Count - idx} more>")
+            '                Exit For
+            '            End If
+            '        Next
+            '        pasteTSItem.ToolTipText = sb.ToString
 
-                    pasteTSItem.Image = My.Resources.multiPaste
+            '        pasteTSItem.Image = My.Resources.multiPaste
 
-                    pasteLinkTSItem.Text = "Paste Shortcuts"
-                    pasteLinkTSItem.Image = pasteTSItem.Image.addOverlay(My.Resources.shortcutOverlay)
-                End If
+            '        pasteLinkTSItem.Text = "Paste Shortcuts"
+            '        pasteLinkTSItem.Image = pasteTSItem.Image.addOverlay(My.Resources.shortcutOverlay)
+            '    End If
 
-            End If
+            'End If
         End If
 
-        menuItems.Add(New ToolStripSeparator With {.Visible = isEmpty OrElse ctrlshift_pressed})
-        Dim addShortcutMenu As New ToolStripMenuItem("New", My.Resources.Add) With {.Tag = pth, .Visible = isEmpty OrElse ctrlshift_pressed}
-        addShortcutMenu.DropDownItems.Add("(Dummy)").Enabled = False
-        AddHandler addShortcutMenu.DropDownOpening, AddressOf AddShortcutMenu_DropDownOpening
-        AddHandler addShortcutMenu.DropDownOpened, AddressOf QL_DropDownOpened
-        menuItems.Add(addShortcutMenu)
+        'menuItems.Add(New ToolStripSeparator With {.Visible = isEmpty OrElse ctrlshift_pressed})
+        'Dim addShortcutMenu As New ToolStripMenuItem("New", My.Resources.Add) With {.Tag = pth, .Visible = isEmpty OrElse ctrlshift_pressed}
+        'addShortcutMenu.DropDownItems.Add("(Dummy)").Enabled = False
+        'AddHandler addShortcutMenu.DropDownOpening, AddressOf AddShortcutMenu_DropDownOpening
+        'AddHandler addShortcutMenu.DropDownOpened, AddressOf QL_DropDownOpened
+        'menuItems.Add(addShortcutMenu)
 
         'cts?.Dispose()
         'cts = New Threading.CancellationTokenSource
@@ -1490,7 +1490,7 @@ Partial Public NotInheritable Class FrmMain
 
     Dim multipasteBitmapOverlay As Bitmap = My.Resources.multiPaste.addOverlay(My.Resources.shortcutOverlay)
 
-    Dim QLCtxMenuOpenedOn As ToolStripMenuItem
+    Public QLCtxMenuOpenedOn As ToolStripMenuItem
 
     Private Sub QLMenuItem_Paint(sender As ToolStripMenuItem, e As PaintEventArgs)
         If QLCtxMenuOpenedOn Is sender Then
@@ -1505,7 +1505,56 @@ Partial Public NotInheritable Class FrmMain
             SetVisRecurse(cmsQuickLaunch.Items)
         End If
     End Sub
+    Sub SetHiddenRecurse(ByRef col As ToolStripItemCollection)
+        Debug.Print($"sethidden")
+        Dim hasVisible As Boolean = False
+        Dim hiddencount As Integer = 0
+        Dim menu As List(Of ToolStripItem) = col.Cast(Of ToolStripItem).ToList
+        For Each it As ToolStripItem In menu
+            If TypeOf it.Tag Is QLInfo AndAlso CType(it.Tag, QLInfo).hidden Then
+                it.Text = "*Hidden*"
+                it.Visible = False
+                Dim item As ToolStripMenuItem = it
+                hiddencount += 1
+                If item?.HasDropDown AndAlso item?.DropDown.Visible Then item.DropDown.Close()
+            ElseIf it.Text <> "(Empty)" Then
+                hasVisible = True
+            End If
+            If TypeOf it Is ToolStripMenuItem Then
+                Dim item As ToolStripMenuItem = it
+                If item?.HasDropDown AndAlso item?.DropDown.Visible Then
+                    SetHiddenRecurse(item.DropDownItems)
+                End If
+            End If
 
+        Next
+        If Not hasVisible Then
+            Dim emptyitem As ToolStripMenuItem = menu.FirstOrDefault(Function(i) i.Text = "(Empty)")
+            If emptyitem IsNot Nothing Then
+                emptyitem.Visible = True
+            Else
+                emptyitem = New ToolStripMenuItem("(Empty)") With {.Enabled = False}
+                col.Add(emptyitem)
+            End If
+            emptyitem.ToolTipText = $"{If(hiddencount, $"Press Ctrl-Shift To reveal {hiddencount} Files/Dirs.{vbCrLf}", "")}" &
+                                    "Folder may still contain unwatched items.{vbCrLf}Go to Settings/QL and adjust Filter if you are missing files." &
+                                    "{vbCrLf}{vbCrLf}RightMouseButton: Open ContextMenu"
+
+            If col.Count > 0 Then
+                Dim rootItem As ToolStrip = col.Item(0).GetCurrentParent()
+                If rootItem IsNot Nothing Then
+                    Dim targetY As Integer = MousePosition.Y
+
+                    Dim ownerItem = TryCast(rootItem, ToolStripDropDown)?.OwnerItem
+                    If ownerItem IsNot Nothing Then
+                        targetY = ownerItem.Bounds.Top
+                    End If
+
+                    rootItem.Location = New Point(rootItem.Location.X, targetY)
+                End If
+            End If
+        End If
+    End Sub
     Sub SetVisRecurse(col As ToolStripItemCollection)
         Task.Run(Sub()
                      Dim hasHidden As Boolean = False
@@ -1517,7 +1566,7 @@ Partial Public NotInheritable Class FrmMain
                                                   it.Text = CType(it.Tag, QLInfo).name.Replace("&", "&&")
                                                   hasHidden = True
                                               End If
-                                              If it.Text <> "(Emtpy)" Then
+                                              If it.Text <> "(Empty)" Then
                                                   If Not (it Is pasteLinkTSItem AndAlso clipBoardInfo.Files.Count = 1 AndAlso clipBoardInfo.Files(0).ToLower.EndsWith(".lnk")) Then
                                                       it.Visible = True
                                                   End If
@@ -1691,20 +1740,20 @@ Partial Public NotInheritable Class FrmMain
             AddHandler addallItem.MouseDown, AddressOf AddAllShortcuts
             sender.DropDownItems.Add(addallItem)
         End If
-        AddHandler sender.DropDown.Closing, Sub(sen As ToolStripDropDown, ev As ToolStripDropDownClosingEventArgs)
-                                                If MouseButtons <> MouseButtons.Left AndAlso ev.CloseReason <> ToolStripDropDownCloseReason.CloseCalled Then
-                                                    Debug.Print("cancel dropDownClose")
-                                                    ev.Cancel = True
-                                                End If
-                                            End Sub
-        Dim parentItem As ToolStripMenuItem = TryCast(sender.OwnerItem, ToolStripMenuItem)
-        If parentItem IsNot Nothing Then
-            AddHandler parentItem.DropDown.Closing, Sub(sen As ToolStripDropDown, ev As ToolStripDropDownClosingEventArgs)
-                                                        ' Close this dropdown when the parent closes
-                                                        sender.DropDown.Close(ToolStripDropDownCloseReason.CloseCalled)
-                                                        Debug.Print("Closed child dropdown because parent closed.")
-                                                    End Sub
-        End If
+        'AddHandler sender.DropDown.Closing, Sub(sen As ToolStripDropDown, ev As ToolStripDropDownClosingEventArgs)
+        '                                        If MouseButtons <> MouseButtons.Left AndAlso ev.CloseReason <> ToolStripDropDownCloseReason.CloseCalled Then
+        '                                            Debug.Print("cancel dropDownClose")
+        '                                            ev.Cancel = True
+        '                                        End If
+        '                                    End Sub
+        'Dim parentItem As ToolStripMenuItem = TryCast(sender.OwnerItem, ToolStripMenuItem)
+        'If parentItem IsNot Nothing Then
+        '    AddHandler parentItem.DropDown.Closing, Sub(sen As ToolStripDropDown, ev As ToolStripDropDownClosingEventArgs)
+        '                                                ' Close this dropdown when the parent closes
+        '                                                sender.DropDown.Close(ToolStripDropDownCloseReason.CloseCalled)
+        '                                                Debug.Print("Closed child dropdown because parent closed.")
+        '                                            End Sub
+        'End If
     End Sub
 
     Private Sub CreateNewFolder(newpath As String)
@@ -2487,23 +2536,177 @@ Partial Public NotInheritable Class FrmMain
 
     'Dim QlCtxIsOpen As Boolean = False 'to handle glitch in contextmenu when moving astonia window
     Dim QlCtxNewMenu As New MenuItem
+    Dim QlCtxViewMenu As New MenuItem
     Dim QlCtxMenu As New ContextMenu
 
     Private Function executableItems(col As IEnumerable(Of ToolStripMenuItem)) As List(Of ToolStripMenuItem)
         Return col.Where(Function(itm) itm.Visible AndAlso TypeOf itm.Tag Is QLInfo AndAlso Not itm.HasDropDownItems).ToList
     End Function
+    Friend Sub ShowQLContextMenu(sender As ToolStripMenuItem)
 
-    Private Sub QL_MouseDown(sender As ToolStripMenuItem, e As MouseEventArgs) 'Handles cmsQuickLaunch.mousedown
         Dim qli As QLInfo = CType(sender.Tag, QLInfo)
-        Application.DoEvents()
-        If e.Button = MouseButtons.Right Then
 
-            dBug.Print("QL_MouseDown")
+        DestroyMenu(QlCtxMenu.Handle) ' manual destroy old since we recreate everytime, might not be needed if we dispose
+        QlCtxMenu.Dispose()           ' but better to err on the side of caution and do it anyways.
+        DestroyMenu(QlCtxNewMenu.Handle)
+        QlCtxNewMenu.Dispose()
 
-            DestroyMenu(QlCtxMenu.Handle) ' manual destroy old since we recreate everytime, might not be needed if we dispose
-            QlCtxMenu.Dispose()           ' but better to err on the side of caution and do it anyways.
-            DestroyMenu(QlCtxNewMenu.Handle)
-            QlCtxNewMenu.Dispose()
+        clipBoardInfo = GetClipboardFilesAndAction()
+
+        Dim path As String = qli.path
+
+        Dim pasteItem = New MenuItem("Paste", AddressOf ClipAction) With {.Tag = New MenuTag With {.path = path, .action = "Paste"}}
+        Dim pasteLinkItem = New MenuItem("Paste Shortcut", AddressOf ClipAction) With {.Tag = New MenuTag With {.path = path, .action = "PasteLink"}}
+        Dim undoItem = New MenuItem("Undo", AddressOf UndoRedoClick) With {.Tag = New MenuTag With {.action = "Undo"}}
+        Dim redoItem = New MenuItem("Redo", AddressOf UndoRedoClick) With {.Tag = New MenuTag With {.action = "Redo"}}
+
+        Dim newFolderItem As New MenuItem("Folder", AddressOf QlCtxNewFolder)
+        QlCtxNewMenu = New MenuItem($"New", {
+                                             newFolderItem,
+                                             New MenuItem("-")})
+
+        QlCtxViewMenu = New MenuItem("View",
+                                     {New MenuItem("Show Hidden", AddressOf showhidden) With {.Checked = My.Settings.QLShowHidden OrElse ctrlshift_pressed},
+                                     New MenuItem("-"), New MenuItem("Settings / QL", AddressOf openSettingsQL)})
+
+        Dim purgeList As New List(Of IntPtr)
+
+        If sender.Enabled = False AndAlso sender.Text = "(Empty)" Then
+
+            QlCtxMenu = New ContextMenu({New MenuItem("(Empty)") With {.DefaultItem = True, .Enabled = False},
+                                        New MenuItem("-"), QlCtxViewMenu, New MenuItem("-"),
+                                        pasteItem, pasteLinkItem, undoItem, redoItem,
+                                        New MenuItem("-"),
+                                        QlCtxNewMenu})
+
+            Dim MenuItems As IEnumerable(Of MenuItem) = QlCtxMenu.MenuItems.Cast(Of MenuItem).ToList
+
+            ExplorerUndoRedoHelper.InspectExplorerMenu(undoItem.Visible, redoItem.Visible, undoItem.Text, redoItem.Text)
+
+            Dim pastehbm As IntPtr
+            Dim pasteShortcutHbm As IntPtr
+
+            If clipBoardInfo.Files?.Count > 0 Then
+                pasteItem.Enabled = True
+
+                pasteLinkItem.Visible = clipBoardInfo.Action.HasFlag(DragDropEffects.Link)
+
+                If clipBoardInfo.Files.Count = 1 Then
+                    If (IO.File.Exists(clipBoardInfo.Files(0)) OrElse IO.Directory.Exists(clipBoardInfo.Files(0))) Then
+
+                        Dim nm As String = IO.Path.GetFileName(clipBoardInfo.Files(0))
+                        If String.IsNullOrEmpty(nm) Then nm = clipBoardInfo.Files(0)
+                        If hideExt.Contains(IO.Path.GetExtension(nm)) Then
+                            nm = IO.Path.GetFileNameWithoutExtension(nm)
+                        End If
+
+                        pasteItem.Text = $"{If(clipBoardInfo.Action.HasFlag(DragDropEffects.Move), "Move", "Paste")} ""{nm.CapWithEllipsis(16)}"""
+                        pasteLinkItem.Text = "Paste Shortcut"
+
+                        If nm.Length > 16 Then
+                            Dim tag As MenuTag = CType(pasteItem.Tag, MenuTag)
+                            tag.tooltip = nm
+                            pasteItem.Tag = tag
+                        End If
+
+                        'Dim ico As Bitmap = GetIconFromCache(New QLInfo With {.path = clipBoardInfo.Files(0)})
+
+                        Dim ico As Bitmap = GetIconFromFile(clipBoardInfo.Files(0), False, True) 'cannot go async here. updating bitmaps after menu has been show is all kinds of wonky. todo preload icon on clipchange
+
+                        Dim shortcuttedIcon As Bitmap = ico.addOverlay(My.Resources.shortcutOverlay)
+
+                        If clipBoardInfo.Files(0).ToLower.EndsWith(".lnk") Then
+                            ico = shortcuttedIcon
+                            pasteLinkItem.Visible = False
+                        End If
+
+                        pastehbm = ico.GetHbitmap(Color.Black)
+                        pasteShortcutHbm = shortcuttedIcon.GetHbitmap(Color.Black)
+
+                        purgeList.Add(pastehbm)
+                        purgeList.Add(pasteShortcutHbm)
+
+                        Dim cmdpos As Integer = MenuItems.TakeWhile(Function(m) m.Handle <> pasteItem.Handle).Count(Function(it) it.Visible)
+
+                        SetMenuItemBitmaps(QlCtxMenu.Handle, cmdpos, MF_BYPOSITION, pastehbm, Nothing)
+
+                        If pasteLinkItem.Visible Then SetMenuItemBitmaps(QlCtxMenu.Handle, cmdpos + 1, MF_BYPOSITION, pasteShortcutHbm, Nothing)
+
+                    Else
+                        pasteItem.Enabled = False
+                        pasteLinkItem.Visible = False
+                    End If
+                Else 'more than 1 file/dir.
+
+                    pasteItem.Text = $"{If(clipBoardInfo.Action.HasFlag(DragDropEffects.Move), "Move", "Paste")} Multiple ({clipBoardInfo.Files?.Count})"
+
+                    Dim tag As MenuTag = pasteItem.Tag
+                    Dim idx = 0
+                    Dim sb As New Text.StringBuilder
+                    For Each clippath As String In clipBoardInfo.Files
+                        sb.AppendLine(IO.Path.GetFileName(clippath) & If(IO.Directory.Exists(clippath), "\", ""))
+                        idx += 1
+                        If idx >= 5 Then
+                            sb.AppendLine($"<and {clipBoardInfo.Files.Count - idx} more>")
+                            Exit For
+                        End If
+                    Next
+                    tag.tooltip = sb.ToString
+                    pasteItem.Tag = tag
+
+                    pasteLinkItem.Text = "Paste Shortcuts"
+
+                    pastehbm = My.Resources.multiPaste.GetHbitmap(Color.Black)
+                    pasteShortcutHbm = multipasteBitmapOverlay.GetHbitmap(Color.Black)
+
+                    purgeList.Add(pastehbm)
+                    purgeList.Add(pasteShortcutHbm)
+
+                    Dim cmdpos As Integer = MenuItems.TakeWhile(Function(m) m.Handle <> pasteItem.Handle).Count(Function(it) it.Visible)
+
+                    SetMenuItemBitmaps(QlCtxMenu.Handle, cmdpos, MF_BYPOSITION, pastehbm, Nothing)
+
+                    If pasteLinkItem.Visible Then SetMenuItemBitmaps(QlCtxMenu.Handle, cmdpos + 1, MF_BYPOSITION, pasteShortcutHbm, Nothing)
+
+                    'DestroyIcon(ico.Handle)
+                End If
+
+            Else
+                pasteItem.Enabled = False
+                pasteLinkItem.Visible = False
+            End If
+
+            newFolderItem.Tag = path
+
+            Dim QlCtxNewMenuStaticItemsCount As Integer = QlCtxNewMenu.MenuItems.Count
+
+            'dynamically add menuitems
+            Dim aplist As List(Of AstoniaProcess) = AstoniaProcess.Enumerate(blackList).OrderBy(Function(ap) ap.UserName).ToList
+            For Each ap As AstoniaProcess In aplist
+                QlCtxNewMenu.MenuItems.Add(New MenuItem(ap.UserName, AddressOf QlCtxNewAlt) With {.Tag = {ap, path}})
+            Next
+            If aplist.Count = 0 Then
+                QlCtxNewMenu.MenuItems.Add(New MenuItem("(None)") With {.Enabled = False})
+            ElseIf aplist.Count >= 2 Then
+                QlCtxNewMenu.MenuItems.Add(New MenuItem("-"))
+                Dim AddAllItem = New MenuItem("Add All", AddressOf QlCtxAddAll) With {.Tag = path}
+                QlCtxNewMenu.MenuItems.Add(AddAllItem)
+                SetMenuItemBitmaps(QlCtxNewMenu.Handle, aplist.Count + 3, MF_BYPOSITION, plusHbm, Nothing)
+            End If
+
+            SetMenuItemBitmaps(QlCtxNewMenu.Handle, 0, MF_BYPOSITION, folderHbm, Nothing)
+            SetMenuItemBitmaps(QlCtxMenu.Handle, MenuItems.Count(Function(it) it.Visible) - 1, MF_BYPOSITION, plusHbm, Nothing)
+
+            Dim i = QlCtxNewMenuStaticItemsCount
+            For Each item As MenuItem In QlCtxNewMenu.MenuItems.OfType(Of MenuItem).Skip(i).Where(Function(m) m.Tag IsNot Nothing AndAlso TypeOf (m.Tag) IsNot String)
+                Dim althbm As IntPtr = New Bitmap(DirectCast(item.Tag(0), AstoniaProcess).GetIcon?.ToBitmap, New Size(16, 16)).GetHbitmap(Color.Black)
+                purgeList.Add(althbm)
+                SetMenuItemBitmaps(QlCtxNewMenu.Handle, i, MF_BYPOSITION, althbm, Nothing)
+                i += 1
+            Next
+            QLCtxMenuOpenedOn = sender
+            TrackPopupMenuEx(QlCtxMenu.Handle, TPM_RECURSE, MousePosition.X, MousePosition.Y, ScalaHandle, IntPtr.Zero)
+        Else
 
             Dim rcDrop As RECT
             Dim rcCurr As RECT
@@ -2515,22 +2718,15 @@ Partial Public NotInheritable Class FrmMain
                 DropIsLeft = rcDrop.left < rcCurr.left
             End If
 
-            Dim newFolderItem As New MenuItem("Folder", AddressOf QlCtxNewFolder)
-            QlCtxNewMenu = New MenuItem($"New", {
-                                             newFolderItem,
-                                             New MenuItem("-")})
-
-            Dim path As String = qli.path
-
             Dim OpenItem = New MenuItem("Open", AddressOf QlCtxOpen) With {.DefaultItem = True}
             Dim RunAsAdminItem = New MenuItem("Run As Admin", AddressOf QlCtxOpenAsAdmin)
             Dim cutItem = New MenuItem("Cut", AddressOf ClipAction) With {.Tag = New MenuTag With {.path = path, .action = "Cut"}}
             Dim copyItem = New MenuItem("Copy", AddressOf ClipAction) With {.Tag = New MenuTag With {.path = path, .action = "Copy"}}
-            Dim pasteItem = New MenuItem("Paste", AddressOf ClipAction) With {.Tag = New MenuTag With {.path = path, .action = "Paste"}}
-            Dim pasteLinkItem = New MenuItem("Paste Shortcut", AddressOf ClipAction) With {.Tag = New MenuTag With {.path = path, .action = "PasteLink"}}
+            'Dim pasteItem = New MenuItem("Paste", AddressOf ClipAction) With {.Tag = New MenuTag With {.path = path, .action = "Paste"}}
+            'Dim pasteLinkItem = New MenuItem("Paste Shortcut", AddressOf ClipAction) With {.Tag = New MenuTag With {.path = path, .action = "PasteLink"}}
 
-            Dim undoItem = New MenuItem("Undo", AddressOf UndoRedoClick) With {.Tag = New MenuTag With {.action = "Undo"}}
-            Dim redoItem = New MenuItem("Redo", AddressOf UndoRedoClick) With {.Tag = New MenuTag With {.action = "Redo"}}
+            'Dim undoItem = New MenuItem("Undo", AddressOf UndoRedoClick) With {.Tag = New MenuTag With {.action = "Undo"}}
+            'Dim redoItem = New MenuItem("Redo", AddressOf UndoRedoClick) With {.Tag = New MenuTag With {.action = "Redo"}}
 
             Dim executableSubItems = executableItems(sender.DropDownItems.OfType(Of ToolStripMenuItem))
             Dim openallTag As New MenuTag
@@ -2545,7 +2741,7 @@ Partial Public NotInheritable Class FrmMain
                             .Visible = (path.EndsWith("\") OrElse (My.Settings.QLResolveLnk AndAlso path.ToLower.EndsWith(".lnk"))) AndAlso
                                         executableSubItems.Count > 0,
                             .Tag = openallTag},
-                New MenuItem("-"),
+                New MenuItem("-"), QlCtxViewMenu, New MenuItem("-"),
             cutItem, copyItem, pasteItem, pasteLinkItem, undoItem, redoItem,
                 New MenuItem("-"),
                 New MenuItem("Delete", AddressOf QlCtxDelete),
@@ -2561,7 +2757,7 @@ Partial Public NotInheritable Class FrmMain
                             .Visible = (path.EndsWith("\") OrElse (My.Settings.QLResolveLnk AndAlso path.ToLower.EndsWith(".lnk"))) AndAlso
                                         executableSubItems.Count > 0,
                             .Tag = openallTag},
-                New MenuItem("-"),
+                New MenuItem("-"), QlCtxViewMenu, New MenuItem("-"),
                 cutItem, copyItem, pasteItem, pasteLinkItem, undoItem, redoItem,
                 New MenuItem("-"),
                 New MenuItem("Delete", AddressOf QlCtxDelete),
@@ -2598,12 +2794,10 @@ Partial Public NotInheritable Class FrmMain
 
             End Try
 
-            clipBoardInfo = GetClipboardFilesAndAction()
-
             Dim pastehbm As IntPtr
             Dim pasteShortcutHbm As IntPtr
 
-            Dim purgeList As New List(Of IntPtr)
+            'Dim purgeList As New List(Of IntPtr)
 
             If clipBoardInfo.Files?.Count > 0 Then
                 pasteItem.Enabled = True
@@ -2825,20 +3019,48 @@ Partial Public NotInheritable Class FrmMain
             Else
                 tpmParam.rcExclude = New RECT
             End If
-
             TrackPopupMenuEx(QlCtxMenu.Handle, TPM_RECURSE, MousePosition.X, MousePosition.Y, ScalaHandle, tpmParam)
 
             CustomToolTip.HideTooltip()
 
             'sender.BackColor = Color.Transparent
-            QLCtxMenuOpenedOn = Nothing
 
             'free up recources
             DeleteObject(hbm)
-            For Each item As IntPtr In purgeList
-                DeleteObject(item)
-            Next
 
+        End If
+
+        For Each item As IntPtr In purgeList
+            DeleteObject(item)
+        Next
+        QLCtxMenuOpenedOn = Nothing
+    End Sub
+
+    Private Sub openSettingsQL(sender As Object, e As EventArgs)
+        FrmSettings.Tag = FrmSettings.TabQL
+        FrmSettings.Show()
+        FrmSettings.tbcSettings.SelectedTab = FrmSettings.TabQL
+    End Sub
+
+    Private Sub showhidden(sender As MenuItem, e As EventArgs)
+        If sender.Checked Then
+            My.Settings.QLShowHidden = False
+            ctrlshift_pressed = False
+            SetHiddenRecurse(cmsQuickLaunch.Items)
+        Else
+            My.Settings.QLShowHidden = True
+            SetVisRecurse(cmsQuickLaunch.Items)
+        End If
+    End Sub
+
+    Private Sub QL_MouseDown(sender As ToolStripMenuItem, e As MouseEventArgs) 'Handles cmsQuickLaunch.mousedown
+        Dim qli As QLInfo = CType(sender.Tag, QLInfo)
+        Application.DoEvents()
+        If e.Button = MouseButtons.Right Then
+
+            dBug.Print("QL_MouseDown")
+
+            ShowQLContextMenu(sender)
 
         ElseIf e.Button = MouseButtons.Left AndAlso Not qli.path.EndsWith("\") AndAlso Not (My.Settings.QLResolveLnk AndAlso qli.path.ToLower.EndsWith(".lnk") AndAlso qli.target.EndsWith("\"c)) Then 'do not process click on dirs as they are handled by doubleclick
             dBug.Print($"clicked Not a dir {My.Settings.QLResolveLnk} {CType(sender.Tag, QLInfo).target}")

@@ -88,7 +88,17 @@ Public Class ScaledScrollable
             Me.Font = GetFont(Scaling)
             Me.ImageScalingSize = New Size(16 * Scaling, 16 * Scaling)
         End Sub
-
+        Protected Overrides Sub OnMouseDown(mea As MouseEventArgs)
+            MyBase.OnMouseDown(mea)
+            Dim item As ToolStripItem = Me.GetItemAt(mea.Location)
+            If item IsNot Nothing AndAlso Not item.Enabled AndAlso item.Text = "(Empty)" Then
+                Debug.Print($"Empty Item Mousedown {item}")
+                'todo show r-click contextmenu for empty item.
+                If mea.Button = MouseButtons.Right Then
+                    FrmMain.ShowQLContextMenu(CType(item, System.Windows.Forms.ToolStripMenuItem))
+                End If
+            End If
+        End Sub
 
         Protected Overrides Sub OnOpening(e As System.ComponentModel.CancelEventArgs)
             If My.Settings.QLScale = 0 Then
@@ -334,8 +344,12 @@ Public Class ScaledScrollable
         Protected Overrides Sub OnMouseDown(mea As MouseEventArgs)
             MyBase.OnMouseDown(mea)
             Dim item As ToolStripItem = Me.GetItemAt(mea.Location)
-            If Not item.Enabled AndAlso item.Text = "(Empty)" Then
+            If item IsNot Nothing AndAlso Not item.Enabled AndAlso item.Text = "(Empty)" Then
                 Debug.Print($"Empty Item Mousedown {item}")
+                'todo show r-click contextmenu for empty item.
+                If mea.Button = MouseButtons.Right Then
+                    FrmMain.ShowQLContextMenu(CType(item, System.Windows.Forms.ToolStripMenuItem))
+                End If
             End If
         End Sub
 
