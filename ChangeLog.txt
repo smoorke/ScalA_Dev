@@ -1,3 +1,13 @@
+**ScalA 1.9.2**
+- Fixed Single Instance race condition.
+- Tweaked Overview Big Healthbar for SDL clients.
+-# There is still an issue here I haven't fully tracked down.
+-# Intermittent Black HealthBar when opening a new alt.
+- Fixed Hidden QL Icons inconsistent dimming behaviour.
+- Added View SubMenu to QL ContextMenu. (show hidden/open settings)
+- Removed Old way of adding items to an empty QL menu.
+- (Empty) QL Item now has a Right-Click ContextMenu.
+
 **ScalA 1.9.1**
 - Fixed Pasting a Link to a non .lnk item fails.
 - Fixed Exception on pasting to the root of C:\ drive.
