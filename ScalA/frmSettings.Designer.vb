@@ -44,7 +44,6 @@ Partial NotInheritable Class FrmSettings
         Dim Label6 As System.Windows.Forms.Label
         Dim grpQLPath As System.Windows.Forms.GroupBox
         Dim Label1 As System.Windows.Forms.Label
-        Dim GroupBox2 As System.Windows.Forms.GroupBox
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(FrmSettings))
         Me.btnGoToAdjustHotkey = New System.Windows.Forms.Button()
         Me.chkApplyAlterNormal = New ScalA.FixedScaleCheckbox()
@@ -205,7 +204,6 @@ Partial NotInheritable Class FrmSettings
         Label6 = New System.Windows.Forms.Label()
         grpQLPath = New System.Windows.Forms.GroupBox()
         Label1 = New System.Windows.Forms.Label()
-        GroupBox2 = New System.Windows.Forms.GroupBox()
         grpAlterOverviewMinMax.SuspendLayout()
         CType(Me.NumExtraMax, System.ComponentModel.ISupportInitialize).BeginInit()
         grpQLPath.SuspendLayout()
@@ -510,14 +508,6 @@ Partial NotInheritable Class FrmSettings
         Label1.Size = New System.Drawing.Size(38, 13)
         Label1.TabIndex = 28
         Label1.Text = "Priority"
-        '
-        'GroupBox2
-        '
-        GroupBox2.Location = New System.Drawing.Point(35, 1)
-        GroupBox2.Name = "GroupBox2"
-        GroupBox2.Size = New System.Drawing.Size(251, 165)
-        GroupBox2.TabIndex = 16
-        GroupBox2.TabStop = False
         '
         'btnOK
         '
@@ -1647,7 +1637,6 @@ Partial NotInheritable Class FrmSettings
         Me.tabSortAndBL.Controls.Add(Me.btnHelp)
         Me.tabSortAndBL.Controls.Add(Me.txtBotSort)
         Me.tabSortAndBL.Controls.Add(Me.txtTopSort)
-        Me.tabSortAndBL.Controls.Add(GroupBox2)
         Me.tabSortAndBL.Controls.Add(Me.chkWhitelist)
         Me.tabSortAndBL.Location = New System.Drawing.Point(4, 25)
         Me.tabSortAndBL.Margin = New System.Windows.Forms.Padding(0)
