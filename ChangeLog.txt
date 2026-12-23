@@ -1,3 +1,6 @@
+**ScalA 1.9.3**
+- Fixed Whitelist Checkbox in Settings/Sort disappearing.
+
 **ScalA 1.9.2**
 - Fixed Single Instance race condition.
 - Tweaked Overview Big Healthbar for SDL clients.
