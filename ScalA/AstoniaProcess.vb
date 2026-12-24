@@ -1477,6 +1477,7 @@ Public NotInheritable Class AstoniaProcess : Implements IDisposable
             End If
 
             ' TODO: free unmanaged resources (unmanaged objects) and override finalizer
+            If LimitedProcessHandle <> IntPtr.Zero Then CloseHandle(LimitedProcessHandle)
             ' TODO: set large fields to null
             disposedValue = True
         End If
@@ -1494,27 +1495,77 @@ Public NotInheritable Class AstoniaProcess : Implements IDisposable
         Dispose(disposing:=True)
         GC.SuppressFinalize(Me)
     End Sub
-    Dim Elevated As Boolean = False
+
+    Dim LimitedProcessHandle As IntPtr = IntPtr.Zero
+
     Friend Function HasExited() As Boolean
+
         If proc Is Nothing Then Return True
-        If Elevated Then Return proc.HasExitedSafe
+
         Try
-            Return proc.HasExited
+            If LimitedProcessHandle = IntPtr.Zero Then
+                LimitedProcessHandle = OpenProcess(ProcessAccessFlags.QueryLimitedInformation, False, CUInt(proc.Id))
+                If LimitedProcessHandle = IntPtr.Zero Then
+                    dBug.Print($"OpenProcess failed: {Marshal.GetLastWin32Error()}")
+                    Return True
+                End If
+            End If
+
+            Dim exitCode As Integer = 0
+
+            If Not GetExitCodeProcess(LimitedProcessHandle, exitCode) Then
+                dBug.Print($"GetExitCodeProcess failed: {Marshal.GetLastWin32Error()}")
+                Return True
+            End If
+
+            Return exitCode <> 259
+
         Catch ex As Exception
-            dBug.print("HasExited Exception")
-            Elevated = True
-            Return proc.HasExitedSafe
+            dBug.Print($"HasExited Exception: {ex.Message}")
+            Return True
         End Try
+
     End Function
 
+    Dim Elevated As Boolean? = Nothing
     Friend Function IsElevated() As Boolean
+
         If proc Is Nothing Then Return False
+        If Elevated IsNot Nothing Then Return Elevated
+
+        Dim hToken As IntPtr = IntPtr.Zero
+
         Try
-            Dim dummy = proc.HasExited
+            If LimitedProcessHandle = IntPtr.Zero Then
+                LimitedProcessHandle = OpenProcess(ProcessAccessFlags.QueryLimitedInformation, False, CUInt(proc.Id))
+                If LimitedProcessHandle = IntPtr.Zero Then
+                    dBug.Print($"IsElevated OpenProcess failed: {Marshal.GetLastWin32Error()}")
+                    Return False
+                End If
+            End If
+
+            If Not OpenProcessToken(LimitedProcessHandle, TOKEN_QUERY, hToken) Then
+                dBug.Print($"OpenProcessToken failed: {Marshal.GetLastWin32Error()}")
+                Return False
+            End If
+
+            Dim elevation As Integer = 0
+            Dim returnLength As UInteger = 0
+
+            If Not GetTokenInformation(hToken, TOKEN_INFORMATION_CLASS.TokenElevation, elevation, CUInt(4), returnLength) Then
+                dBug.Print($"GetTokenInformation failed: {Marshal.GetLastWin32Error()}")
+                Return False
+            End If
+
+            Elevated = elevation <> 0
+            Return Elevated
+
         Catch ex As Exception
-            Elevated = True
+            dBug.Print("IsElevated Exception: " & ex.Message)
+            Return False
+        Finally
+            If hToken <> IntPtr.Zero Then CloseHandle(hToken)
         End Try
-        Return Elevated
     End Function
 
     Friend Sub setPriority(priority As Integer)
