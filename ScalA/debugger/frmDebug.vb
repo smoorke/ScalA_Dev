@@ -297,7 +297,9 @@ Public Class frmDebug
 
         'My.Settings.hideMessage = False
 
-        InspectPropertyStore(FrmMain.cmsQuickLaunch.Items(0))
+        dBug.BenchmarkHasExited(FrmMain.AltPP.proc)
+
+        'InspectPropertyStore(FrmMain.cmsQuickLaunch.Items(0))
 
         'FrmMain.AltPP?.DebugListAllArgs()
         'dBug.Print("linkwatchers")

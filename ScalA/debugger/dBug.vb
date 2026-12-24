@@ -282,6 +282,55 @@ Module dBug
         Debug.Print("------------")
     End Sub
 
+
+    Public Sub BenchmarkHasExited(p As Process)
+
+        Dim iterations As Integer = 1000000
+
+        Dim sw As New Stopwatch
+
+        Dim hProcess As IntPtr = OpenProcess(ProcessAccessFlags.QueryLimitedInformation, False, CUInt(p.Id))
+
+        Dim exitCode As Integer
+
+        sw.Restart()
+
+        For i As Integer = 1 To iterations
+            GetExitCodeProcess(hProcess, exitCode)
+        Next
+
+        dBug.Print($"Native GetExitCodeProcess: {sw.Elapsed.TotalMilliseconds:F2} ms")
+
+        ' Warmup
+        For i As Integer = 1 To 1000
+            Dim result = p.HasExited
+        Next
+
+        sw.Restart()
+
+        For i As Integer = 1 To iterations
+            Dim result = p.HasExited
+        Next
+
+        dBug.Print($".NET HasExited: {sw.Elapsed.TotalMilliseconds:F2} ms")
+
+        Dim hDotNet As IntPtr = p.Handle
+
+        sw.Restart()
+
+        For i As Integer = 1 To iterations
+            GetExitCodeProcess(hDotNet, exitCode)
+        Next
+
+        sw.Stop()
+
+        dBug.Print($"Native .NET handle: {sw.Elapsed.TotalMilliseconds:F2} ms")
+
+        CloseHandle(hProcess)
+
+    End Sub
+
+
 #If 0 Then
     Friend Sub ParseInfo(sender As Object, e As EventArgs)
         If FrmMain.AltPP Is Nothing Then Exit Sub

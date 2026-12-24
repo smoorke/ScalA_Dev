@@ -1582,6 +1582,76 @@ Module NativeMethods
     Public Function CloseHandle(hHandle As IntPtr) As Boolean : End Function
     <System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError:=True)>
     Public Function GetExitCodeProcess(hHandle As IntPtr, ByRef eCode As Integer) As Boolean : End Function
+    <DllImport("advapi32.dll", SetLastError:=True)>
+    Public Function OpenProcessToken(ProcessHandle As IntPtr, DesiredAccess As UInteger, ByRef TokenHandle As IntPtr) As Boolean : End Function
+
+    <DllImport("advapi32.dll", SetLastError:=True)>
+    Public Function GetTokenInformation(TokenHandle As IntPtr, TokenInformationClass As TOKEN_INFORMATION_CLASS, ByRef TokenInformation As Integer, TokenInformationLength As UInteger, ByRef ReturnLength As UInteger) As Boolean
+    End Function
+
+    Public Const TOKEN_QUERY As UInteger = &H8
+
+    Public Enum TOKEN_INFORMATION_CLASS
+        TokenUser = 1
+        TokenGroups = 2
+        TokenPrivileges = 3
+        TokenOwner = 4
+        TokenPrimaryGroup = 5
+        TokenDefaultDacl = 6
+        TokenSource = 7
+        TokenType = 8
+        TokenImpersonationLevel = 9
+        TokenStatistics = 10
+        TokenRestrictedSids = 11
+        TokenSessionId = 12
+        TokenGroupsAndPrivileges = 13
+        TokenSessionReference = 14
+        TokenSandBoxInert = 15
+        TokenAuditPolicy = 16
+        TokenOrigin = 17
+        TokenElevationType = 18
+        TokenLinkedToken = 19
+        TokenElevation = 20
+        TokenHasRestrictions = 21
+        TokenAccessInformation = 22
+        TokenVirtualizationAllowed = 23
+        TokenVirtualizationEnabled = 24
+        TokenIntegrityLevel = 25
+        TokenUIAccess = 26
+        TokenMandatoryPolicy = 27
+        TokenLogonSid = 28
+        TokenIsAppContainer = 29
+        TokenCapabilities = 30
+        TokenAppContainerSid = 31
+        TokenAppContainerNumber = 32
+        TokenUserClaimAttributes = 33
+        TokenDeviceClaimAttributes = 34
+        TokenRestrictedUserClaimAttributes = 35
+        TokenRestrictedDeviceClaimAttributes = 36
+        TokenDeviceGroups = 37
+        TokenRestrictedDeviceGroups = 38
+        TokenSecurityAttributes = 39
+        TokenIsRestricted = 40
+        TokenProcessTrustLevel = 41
+        TokenPrivateNameSpace = 42
+        TokenSingletonAttributes = 43
+        TokenBnoIsolation = 44
+        TokenChildProcessFlags = 45
+        TokenIsLessPrivilegedAppContainer = 46
+        TokenIsSandboxed = 47
+        TokenIsAppSilo = 48
+        TokenLoggingInformation = 49
+        TokenLearningMode = 50
+        TokenIsSystemManagedAdmin = 51
+        TokenIsInstaller = 52
+        TokenHasTamperProtection = 53
+        TokenAppIdentitySid = 54
+        TokenAppInstanceSid = 55
+        TokenAppSuiteSid = 56
+        TokenEntitlements = 57
+        TokenAgentId = 58
+        MaxTokenInfoClass = 59
+    End Enum
 
 #Region "Undocumented"
 
